@@ -2,14 +2,11 @@ substitutions:
   hostname: wm5-heltec-esp32s3-v4
   friendly_name: "Compteur d'eau"
   dashbordtitle: wm5-heltec-esp32s3-v4
-  device_description: "Compteur d'eau IZAR WMBUS 2025 Heltec Wifi Lora 32 V2"
+  device_description: "Compteur d'eau IZAR WMBUS 2025 Heltec Wifi Lora 32 V4"
   projectname: "Peter Siebler.Izar HELTEC Watermeter"
   device_area: "Chaufferie"
-  appversion: "1.0.0"
+  appversion: "1.0.1"
   watermeter_installed: "2024-03-01 14:00:00"
-  hakey: "inH49O9jBeK5yTGb1X2g4WV/1aS6YKUpu3Vu277fDgw="
-  update_interval: 10s
-  impulsfactor: "0.100"
   esphome_min: "2026.6.4"
 
 esphome:
@@ -59,50 +56,36 @@ globals:
     type: int
     restore_value: true
     initial_value: "0"
-
   # Dernière valeur du compteur IZAR en m³
   - id: last_value
     type: float
     restore_value: true
     initial_value: "0.00"
-
-  # Consommation depuis la dernière trame, en litres
+  # Consommations en litres
   - id: current_value
     type: float
     restore_value: false
     initial_value: "0.00"
-
-  # Consommation de l'heure en cours, en litres
   - id: hour_value
     type: float
     restore_value: true
     initial_value: "0.00"
-
-  # Consommation du jour en cours, en litres
   - id: daily_value
     type: float
     restore_value: true
     initial_value: "0.00"
-
-  # Consommation d'hier, en litres
   - id: yesterday_value
     type: float
     restore_value: true
     initial_value: "0.00"
-
-  # Consommation de la semaine en cours, en litres
   - id: week_value
     type: float
     restore_value: true
     initial_value: "0.00"
-
-  # Consommation du mois précédent, en litres
   - id: lastmonth_value
     type: float
     restore_value: true
     initial_value: "0.00"
-
-  # Consommation de l'année en cours, en litres
   - id: year_value
     type: float
     restore_value: true
@@ -158,7 +141,7 @@ globals:
     restore_value: true
     initial_value: "0.00"
 
-  # Repères de période pour éviter plusieurs remises à zéro
+  # Repères de période
   - id: last_hour
     type: int
     restore_value: true
@@ -184,6 +167,59 @@ globals:
     type: int
     restore_value: false
     initial_value: "0"
+
+script:
+  - id: rollover_periods
+    then:
+      - lambda: |-
+          auto now = id(time_sntp).now();
+          if (!now.is_valid()) return;
+
+          float *months[12] = {
+            &id(january_value), &id(february_value), &id(march_value),
+            &id(april_value), &id(may_value), &id(june_value),
+            &id(july_value), &id(august_value), &id(september_value),
+            &id(october_value), &id(november_value), &id(december_value)};
+
+          char buf[4];
+          now.strftime(buf, sizeof(buf), "%V");
+          int week = atoi(buf);
+
+          // Initialisation des repères au premier passage
+          if (id(last_hour) < 0) id(last_hour) = now.hour;
+          if (id(last_day) < 0) id(last_day) = now.day_of_year;
+          if (id(last_week) < 0) id(last_week) = week;
+          if (id(last_month) < 0) id(last_month) = now.month;
+          if (id(last_year) < 0) id(last_year) = now.year;
+
+          if (now.hour != id(last_hour)) {
+            id(hour_value) = 0.0f;
+            id(last_hour) = now.hour;
+            id(waterhour).publish_state(0.0f);
+          }
+          if (now.day_of_year != id(last_day)) {
+            id(yesterday_value) = id(daily_value);
+            id(daily_value) = 0.0f;
+            id(last_day) = now.day_of_year;
+            id(wateryesterday).publish_state(id(yesterday_value));
+            id(waterday).publish_state(0.0f);
+          }
+          if (week != id(last_week)) {
+            id(week_value) = 0.0f;
+            id(last_week) = week;
+            id(waterweek).publish_state(0.0f);
+          }
+          if (now.month != id(last_month)) {
+            id(lastmonth_value) = *months[id(last_month) - 1];
+            *months[now.month - 1] = 0.0f;
+            id(last_month) = now.month;
+            id(waterlastmonth).publish_state(id(lastmonth_value));
+          }
+          if (now.year != id(last_year)) {
+            id(year_value) = 0.0f;
+            id(last_year) = now.year;
+            id(wateryear).publish_state(0.0f);
+          }
 
 logger:
   level: DEBUG
@@ -213,7 +249,7 @@ api:
   port: 6053
   reboot_timeout: 0s
   encryption:
-    key: ${hakey}
+    key: ••••••••
   actions:
     - action: set_watermeter_esp_data
       variables:
@@ -255,7 +291,7 @@ web_server:
 
 ota:
   platform: esphome
-  password: !secret ota_pswd
+  encryption:
 
 time:
   - platform: sntp
@@ -265,6 +301,10 @@ time:
       - 0.fr.pool.ntp.org
       - 1.fr.pool.ntp.org
       - 2.fr.pool.ntp.org
+    on_time:
+      - seconds: 0
+        then:
+          - script.execute: rollover_periods
 
 spi:
   clk_pin: GPIO9
@@ -391,9 +431,9 @@ sensor:
     device_class: water
     accuracy_decimals: 3
     icon: mdi:counter
-
     on_value:
       then:
+        - script.execute: rollover_periods
         - lambda: |-
             auto now = id(time_sntp).now();
 
@@ -402,59 +442,10 @@ sensor:
               return;
             }
 
-            int hour = now.hour;
-            int day = now.day_of_year;
-            
-            char week_buf[4];
-            now.strftime(week_buf, sizeof(week_buf), "%V");
-            int week = atoi(week_buf);
-            
             int month = now.month;
-            int year = now.year;
+            float meter_value = x;
 
-            // Initialisation des repères au premier passage.
-            if (id(last_hour) < 0) id(last_hour) = hour;
-            if (id(last_day) < 0) id(last_day) = day;
-            if (id(last_week) < 0) id(last_week) = week;
-            if (id(last_month) < 0) id(last_month) = month;
-            if (id(last_year) < 0) id(last_year) = year;
-
-            // Changement d'heure.
-            if (hour != id(last_hour)) {
-              id(hour_value) = 0.0f;
-              id(last_hour) = hour;
-              id(waterhour).publish_state(0.0f);
-            }
-
-            // Changement de jour.
-            if (day != id(last_day)) {
-              id(yesterday_value) = id(daily_value);
-              id(daily_value) = 0.0f;
-              id(last_day) = day;
-              id(waterday).publish_state(0.0f);
-            }
-
-            // Changement de semaine.
-            if (week != id(last_week)) {
-              id(week_value) = 0.0f;
-              id(last_week) = week;
-            }
-
-            // Changement d'année : on remet l'année à zéro.
-            if (year != id(last_year)) {
-              id(year_value) = 0.0f;
-              id(last_year) = year;
-            }
-
-            // Changement de mois.
-            if (month != id(last_month)) {
-              id(lastmonth_value) = id(daily_value);
-              id(last_month) = month;
-            }
-
-            float meter_value = id(waterdisplay).state;
-
-            // Première lecture après démarrage.
+            // Première lecture
             if (id(last_value) <= 0.0f) {
               id(last_value) = meter_value;
               id(current_value) = 0.0f;
@@ -462,12 +453,12 @@ sensor:
               return;
             }
 
-            // Nouvelle consommation.
+            // Nouvelle consommation
             if (meter_value > id(last_value)) {
               float consumption = (meter_value - id(last_value)) * 1000.0f;
 
-              // Protection contre une trame aberrante.
-              if (consumption >= 0.0f && consumption < 10000.0f) {
+              // Protection contre une trame aberrante
+              if (consumption < 10000.0f) {
                 id(current_value) = consumption;
 
                 id(hour_value) += consumption;
@@ -565,7 +556,6 @@ sensor:
     accuracy_decimals: 2
     unit_of_measurement: "L"
     icon: mdi:water-circle
-    device_class: water
     state_class: measurement
     lambda: return id(current_value);
 
@@ -575,7 +565,7 @@ sensor:
     accuracy_decimals: 2
     unit_of_measurement: "L"
     icon: mdi:water-circle
-    state_class: total
+    state_class: total_increasing
     device_class: water
     lambda: return id(hour_value);
 
@@ -585,7 +575,7 @@ sensor:
     accuracy_decimals: 2
     unit_of_measurement: "L"
     icon: mdi:water-circle
-    state_class: total
+    state_class: total_increasing
     device_class: water
     lambda: return id(daily_value);
 
@@ -595,7 +585,6 @@ sensor:
     accuracy_decimals: 2
     unit_of_measurement: "L"
     icon: mdi:water-circle
-    state_class: total
     device_class: water
     lambda: return id(yesterday_value);
 
@@ -605,7 +594,7 @@ sensor:
     accuracy_decimals: 2
     unit_of_measurement: "L"
     icon: mdi:water-circle
-    state_class: total
+    state_class: total_increasing
     device_class: water
     lambda: return id(week_value);
 
@@ -615,7 +604,6 @@ sensor:
     accuracy_decimals: 2
     unit_of_measurement: "L"
     icon: mdi:water-circle
-    state_class: total
     device_class: water
     lambda: return id(lastmonth_value);
 
@@ -625,7 +613,7 @@ sensor:
     accuracy_decimals: 2
     unit_of_measurement: "L"
     icon: mdi:water-circle
-    state_class: total
+    state_class: total_increasing
     device_class: water
     lambda: return id(year_value);
 
@@ -635,7 +623,7 @@ sensor:
     accuracy_decimals: 2
     unit_of_measurement: "L"
     icon: mdi:water-circle
-    state_class: total
+    state_class: total_increasing
     device_class: water
     lambda: return id(january_value);
 
@@ -644,110 +632,110 @@ sensor:
     id: waterfebruary
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(february_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Eau Mars
     id: watermarch
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(march_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Eau Avril
     id: waterapril
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(april_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Eau Mai
     id: watermay
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(may_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Eau Juin
     id: waterjune
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(june_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Eau Juillet
     id: waterjuly
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(july_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Eau Août
     id: wateraugust
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(august_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Eau Septembre
     id: waterseptember
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(september_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Eau Octobre
     id: wateroctober
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(october_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Eau Novembre
     id: waternovember
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(november_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Eau Décembre
     id: waterdecember
     accuracy_decimals: 2
     unit_of_measurement: "L"
-    state_class: total
+    icon: mdi:water-circle
+    state_class: total_increasing
     device_class: water
     lambda: return id(december_value);
-    icon: "mdi:water-circle"
 
   - platform: template
     name: Intervalle réception données
@@ -862,8 +850,10 @@ text_sensor:
       disabled_by_default: true
       entity_category: diagnostic
 
+# À supprimer si vous utilisez uniquement l'API Home Assistant
 mqtt:
   broker: 192.168.0.221
+  reboot_timeout: 0s
 
 select:
   - platform: logger
