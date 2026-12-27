@@ -39,6 +39,14 @@ esphome:
           gpio_config(&io_conf36);
           gpio_set_level(GPIO_NUM_36, 0);
 
+          // Amplificateur radio : décommenter UNIQUEMENT pour une carte V4.2
+          // gpio_reset_pin(GPIO_NUM_7);
+          // gpio_set_direction(GPIO_NUM_7, GPIO_MODE_OUTPUT);
+          // gpio_set_level(GPIO_NUM_7, 1);
+          // gpio_reset_pin(GPIO_NUM_2);
+          // gpio_set_direction(GPIO_NUM_2, GPIO_MODE_OUTPUT);
+          // gpio_set_level(GPIO_NUM_2, 1);
+
           esp_rom_delay_us(200000);
 
 esp32:
@@ -52,121 +60,37 @@ external_components:
     components: [wmbus_common, wmbus_radio, wmbus_meter]
 
 globals:
-  - id: boot_counter
-    type: int
-    restore_value: true
-    initial_value: "0"
   # Dernière valeur du compteur IZAR en m³
-  - id: last_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
+  - {id: last_value, type: float, restore_value: true, initial_value: "0.00"}
   # Consommations en litres
-  - id: current_value
-    type: float
-    restore_value: false
-    initial_value: "0.00"
-  - id: hour_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: daily_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: yesterday_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: week_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: lastmonth_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: year_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-
+  - {id: current_value, type: float, restore_value: false, initial_value: "0.00"}
+  - {id: hour_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: daily_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: yesterday_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: week_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: lastmonth_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: year_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: lastyear_value, type: float, restore_value: true, initial_value: "0.00"}
   # Historique mensuel
-  - id: january_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: february_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: march_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: april_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: may_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: june_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: july_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: august_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: september_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: october_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: november_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-  - id: december_value
-    type: float
-    restore_value: true
-    initial_value: "0.00"
-
+  - {id: january_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: february_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: march_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: april_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: may_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: june_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: july_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: august_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: september_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: october_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: november_value, type: float, restore_value: true, initial_value: "0.00"}
+  - {id: december_value, type: float, restore_value: true, initial_value: "0.00"}
   # Repères de période
-  - id: last_hour
-    type: int
-    restore_value: true
-    initial_value: "-1"
-  - id: last_day
-    type: int
-    restore_value: true
-    initial_value: "-1"
-  - id: last_week
-    type: int
-    restore_value: true
-    initial_value: "-1"
-  - id: last_month
-    type: int
-    restore_value: true
-    initial_value: "-1"
-  - id: last_year
-    type: int
-    restore_value: true
-    initial_value: "-1"
-
-  - id: send_millisecond
-    type: int
-    restore_value: false
-    initial_value: "0"
+  - {id: last_hour, type: int, restore_value: true, initial_value: "-1"}
+  - {id: last_day, type: int, restore_value: true, initial_value: "-1"}
+  - {id: last_week, type: int, restore_value: true, initial_value: "-1"}
+  - {id: last_month, type: int, restore_value: true, initial_value: "-1"}
+  - {id: last_year, type: int, restore_value: true, initial_value: "-1"}
+  - {id: send_millisecond, type: int, restore_value: false, initial_value: "0"}
 
 script:
   - id: rollover_periods
@@ -216,8 +140,10 @@ script:
             id(waterlastmonth).publish_state(id(lastmonth_value));
           }
           if (now.year != id(last_year)) {
+            id(lastyear_value) = id(year_value);
             id(year_value) = 0.0f;
             id(last_year) = now.year;
+            id(waterlastyear).publish_state(id(lastyear_value));
             id(wateryear).publish_state(0.0f);
           }
 
@@ -239,7 +165,7 @@ wifi:
   ssid: !secret ssid1_name
   password: !secret ssid1_pswd
 
-captive_portal:
+# captive_portal:   # désactivé : évite la page /update en clair
 
 mdns:
   disabled: false
@@ -392,6 +318,7 @@ button:
             id(week_value) = 0.0f;
             id(lastmonth_value) = 0.0f;
             id(year_value) = 0.0f;
+            id(lastyear_value) = 0.0f;
 
             id(january_value) = 0.0f;
             id(february_value) = 0.0f;
@@ -618,124 +545,27 @@ sensor:
     lambda: return id(year_value);
 
   - platform: template
-    name: Eau Janvier
-    id: waterjanuary
+    name: Eau Année précédente
+    id: waterlastyear
     accuracy_decimals: 2
     unit_of_measurement: "L"
     icon: mdi:water-circle
-    state_class: total_increasing
     device_class: water
-    lambda: return id(january_value);
+    lambda: return id(lastyear_value);
 
-  - platform: template
-    name: Eau Février
-    id: waterfebruary
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(february_value);
-
-  - platform: template
-    name: Eau Mars
-    id: watermarch
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(march_value);
-
-  - platform: template
-    name: Eau Avril
-    id: waterapril
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(april_value);
-
-  - platform: template
-    name: Eau Mai
-    id: watermay
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(may_value);
-
-  - platform: template
-    name: Eau Juin
-    id: waterjune
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(june_value);
-
-  - platform: template
-    name: Eau Juillet
-    id: waterjuly
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(july_value);
-
-  - platform: template
-    name: Eau Août
-    id: wateraugust
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(august_value);
-
-  - platform: template
-    name: Eau Septembre
-    id: waterseptember
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(september_value);
-
-  - platform: template
-    name: Eau Octobre
-    id: wateroctober
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(october_value);
-
-  - platform: template
-    name: Eau Novembre
-    id: waternovember
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(november_value);
-
-  - platform: template
-    name: Eau Décembre
-    id: waterdecember
-    accuracy_decimals: 2
-    unit_of_measurement: "L"
-    icon: mdi:water-circle
-    state_class: total_increasing
-    device_class: water
-    lambda: return id(december_value);
+  # Mois dans l'ordre (sorting_weight 101 à 112)
+  - {platform: template, name: "Eau Janvier", id: waterjanuary, lambda: "return id(january_value);", web_server: {sorting_weight: 101}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Février", id: waterfebruary, lambda: "return id(february_value);", web_server: {sorting_weight: 102}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Mars", id: watermarch, lambda: "return id(march_value);", web_server: {sorting_weight: 103}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Avril", id: waterapril, lambda: "return id(april_value);", web_server: {sorting_weight: 104}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Mai", id: watermay, lambda: "return id(may_value);", web_server: {sorting_weight: 105}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Juin", id: waterjune, lambda: "return id(june_value);", web_server: {sorting_weight: 106}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Juillet", id: waterjuly, lambda: "return id(july_value);", web_server: {sorting_weight: 107}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Août", id: wateraugust, lambda: "return id(august_value);", web_server: {sorting_weight: 108}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Septembre", id: waterseptember, lambda: "return id(september_value);", web_server: {sorting_weight: 109}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Octobre", id: wateroctober, lambda: "return id(october_value);", web_server: {sorting_weight: 110}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Novembre", id: waternovember, lambda: "return id(november_value);", web_server: {sorting_weight: 111}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
+  - {platform: template, name: "Eau Décembre", id: waterdecember, lambda: "return id(december_value);", web_server: {sorting_weight: 112}, accuracy_decimals: 2, unit_of_measurement: "L", icon: "mdi:water-circle", state_class: total_increasing, device_class: water}
 
   - platform: template
     name: Intervalle réception données
